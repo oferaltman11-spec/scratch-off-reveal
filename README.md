@@ -5,7 +5,7 @@ birthday/trip reveal, custom) and text the link. The recipient scratches realist
 phone, and when it's revealed they get confetti and a "make your own" link.
 
 Static site with no build step and no framework. It's hosted on GitHub Pages in a subfolder:
-https://oferaltman11-spec.github.io/scratch-off-reveal/
+https://mosaicstudioshq.com/scratch-off-reveal/
 
 ## Model: pay per card (SPEC model B), $3.99 USD
 - Design + fully scratchable preview are free. The preview is watermarked "PREVIEW".
@@ -30,7 +30,7 @@ While `LINKS.gift` starts with `TODO`, the buy button shows a "Checkout opens so
 
 Stripe payment link settings:
 - Price: $3.99 USD, one-time.
-- After payment, redirect to `https://oferaltman11-spec.github.io/scratch-off-reveal/?session_id={CHECKOUT_SESSION_ID}`
+- After payment, redirect to `https://mosaicstudioshq.com/scratch-off-reveal/?session_id={CHECKOUT_SESSION_ID}`
 - `client_reference_id` is appended by the site.
 
 ## Files
@@ -48,7 +48,7 @@ Note: the index and landing pages share `assets/*.js|css` rather than inlining, 
 
 ## Canonical domain
 Canonical, og:url, JSON-LD, sitemap and robots all use
-`https://oferaltman11-spec.github.io/scratch-off-reveal`. To move to a custom domain,
+`https://mosaicstudioshq.com/scratch-off-reveal`. To move to a custom domain,
 search-replace that string (and re-run `_qa/gen_pages.py` after updating `DOMAIN` in it).
 
 ## Test locally
