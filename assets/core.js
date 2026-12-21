@@ -6,7 +6,7 @@ const SITE = 'scratch';                       // sent to the Worker
 const API = 'https://wheel-access.riggewheel.workers.dev';
 const LINKS = { gift: 'https://buy.stripe.com/9B6dR95QEagl2CngoC7IY0i' };   // Stripe payment link for one card ($3.99)
 const PRICE = '$3.99';
-const SUPPORT_EMAIL = 'riggedwheel@yahoo.com';
+const SUPPORT_EMAIL = 'mosaicstudiosinfo@yahoo.com';
 // Site root, computed from this script's URL so it works in a subfolder (GitHub Pages) or at a domain root.
 const BASE_URL = new URL('../', (document.currentScript && document.currentScript.src) || location.href).href;
 // ===============================================================
