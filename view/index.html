@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You've got a scratch-off card 💌</title>
+<meta name="description" content="Someone sent you a digital scratch-off card. Scratch the foil to reveal their surprise.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff8f0">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Scratch &amp; Tell">
+<meta property="og:title" content="You've got a scratch-off card 💌">
+<meta property="og:description" content="Scratch the foil to reveal the surprise. No app needed.">
+<meta property="og:image" content="https://oferaltman11-spec.github.io/scratch-off-reveal/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+  body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; transition: background-color 1.2s ease; }
+  body.revealed { background-color: var(--page-tint, var(--cream)); }
+  .vbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top)); }
+  .vbrand { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; color: var(--ink-2); font-family: var(--display); font-weight: 800; font-size: .98rem; opacity: .8; }
+  .vbrand img { width: 22px; height: 22px; border-radius: 6px; }
+  .snd { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--paper); cursor: pointer; font-size: 1.1rem; display: grid; place-items: center; box-shadow: var(--shadow-1); }
+  .snd[aria-pressed="true"] { border-color: var(--berry); background: var(--berry-soft); }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 16px 18px; width: 100%; }
+  #card { width: 100%; max-width: 440px; animation: deal .7s cubic-bezier(.2,1.1,.3,1) both; }
+  @keyframes deal { from { opacity: 0; transform: translateY(28px) rotate(-2deg) scale(.96); } }
+  .after { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; opacity: 0; transform: translateY(8px); transition: .5s .9s; pointer-events: none; }
+  body.revealed .after { opacity: 1; transform: none; pointer-events: auto; }
+  .made { text-align: center; font-size: .82rem; color: var(--ink-3); padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .made a { color: var(--ink-2); font-weight: 700; }
+  .promo { display: none; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; background: var(--ink); color: #fff; padding: 9px 14px; font-size: .88rem; font-weight: 600; text-align: center; }
+  .promo a { color: var(--sun); font-weight: 800; }
+  body.unpaid .promo { display: flex; }
+  .pvbar { display: none; position: sticky; top: 0; z-index: 50; align-items: center; gap: 8px; justify-content: space-between; background: var(--ink); color: #fff; padding: 9px 12px; font-size: .85rem; font-weight: 700; }
+  .pvbar .btn { padding: 8px 12px; font-size: .85rem; border-radius: 10px; }
+  .pvbar .btn-ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+  body.preview .pvbar { display: flex; }
+  .oops { text-align: center; max-width: 380px; }
+  .oops h1 { font-family: var(--display); font-size: 1.8rem; margin: 8px 0; }
+  .oops p { color: var(--ink-2); }
+  @media (prefers-reduced-motion: reduce) { #card { animation: none; } .after { transition: none; } }
+</style>
+</head>
+<body>
+<div class="pvbar" id="pvbar"><span>👀 Preview — what they'll see</span><span style="display:flex;gap:6px"><button class="btn btn-ghost" id="pv-back">✕ Edit</button><button class="btn btn-primary" id="pv-buy">Get my link</button></span></div>
+<div class="promo" id="promo" role="note">Made with Scratch &amp; Tell 💌 <a href="../" id="promo-a">Make your own →</a></div>
+<header class="vbar">
+  <a class="vbrand" href="../" aria-label="Scratch &amp; Tell home"><img src="../favicon-32.png" alt="" width="22" height="22">Scratch &amp; Tell</a>
+  <button class="snd" id="snd" type="button" aria-pressed="false" aria-label="Sound off. Turn sound on" title="Sound">🔇</button>
+</header>
+<main id="main">
+  <div id="card" aria-live="polite"></div>
+  <div class="after" id="after">
+    <button type="button" class="btn btn-ghost" id="again">↺ Scratch again</button>
+    <a class="btn btn-primary" id="mine" href="../">Make your own</a>
+  </div>
+</main>
+<p class="made" id="made">Made with <a href="../" id="made-a">Scratch &amp; Tell</a> · make your own scratch-off card</p>
+<script src="../assets/core.js"></script>
+<script>
+(async function () {
+  addEventListener('hashchange', () => location.reload());
+  const params = new URLSearchParams(location.search);
+  const preview = params.get('preview') === '1';
+  const inFrame = window.parent !== window;
+  const cardEl = document.getElementById('card');
+  if (preview) document.body.classList.add('preview');
+
+  // sound toggle (always starts off)
+  const snd = document.getElementById('snd');
+  snd.addEventListener('click', () => {
+    Sound.on = !Sound.on; if (Sound.on) { Sound.ensure(); Sound.pop(); }
+    snd.setAttribute('aria-pressed', String(Sound.on)); snd.textContent = Sound.on ? '🔊' : '🔇';
+    snd.setAttribute('aria-label', Sound.on ? 'Sound on. Turn sound off' : 'Sound off. Turn sound on');
+  });
+
+  function oops(title, msg) {
+    document.getElementById('after').remove();
+    cardEl.innerHTML = `<div class="oops"><div style="font-size:3rem" aria-hidden="true">🧩</div><h1>${title}</h1><p>${msg}</p><p><a class="btn btn-primary" href="../">Make a scratch-off card</a></p></div>`;
+  }
+
+  const { g, s } = readGiftFragment();
+  if (!g) return oops('This card link is incomplete', 'It looks like part of the link got cut off. Ask the sender to copy the whole link again.');
+  let gift;
+  try { gift = normalizeGift(await decodeGift(g)); }
+  catch (e) {
+    if (typeof DecompressionStream === 'undefined') return oops('Please update your browser', 'This card needs a newer browser to open. Try updating your phone, or open the link in Chrome or Safari.');
+    return oops('This card link is incomplete', 'It looks like part of the link got cut off. Ask the sender to copy the whole link again.');
+  }
+
+  const mineUrl = '../?t=' + gift.t;
+  ['mine', 'promo-a', 'made-a'].forEach(id => document.getElementById(id).href = mineUrl);
+  if (gift.f) document.title = 'A scratch-off card from ' + gift.f + ' 💌';
+  document.body.style.setProperty('--page-tint', THEMES[gift.th].page);
+
+  let ctl;
+  const draw = () => {
+    ctl = renderCard(cardEl, gift, {
+      preview,
+      onReveal: () => document.body.classList.add('revealed'),
+    });
+  };
+  draw();
+  document.getElementById('again').addEventListener('click', () => { document.body.classList.remove('revealed'); ctl.reset(); });
+
+  if (preview) {
+    const back = () => inFrame ? parent.postMessage('scratch:close', location.origin) : (location.href = '../');
+    document.getElementById('pv-back').addEventListener('click', back);
+    document.getElementById('pv-buy').addEventListener('click', () => inFrame ? parent.postMessage('scratch:buy', location.origin) : (location.href = '../'));
+    return;
+  }
+
+  // Paid check — never blocks the experience; fail open if the API is unreachable.
+  if (!s) { document.body.classList.add('unpaid'); return; }
+  try {
+    const r = await checkGift(s, await hash16(g));
+    if (!r.valid) document.body.classList.add('unpaid');
+  } catch (e) { /* network / server error: treat as paid */ }
+})();
+</script>
+</body>
+</html>
