@@ -533,9 +533,9 @@ function renderCard(root, gift, opt = {}) {
   if (opt.preview) { const t = $('.sc-ticket', el), wm = $('.sc-watermark', el); requestAnimationFrame(() => { wm.style.top = t.offsetTop + 'px'; wm.style.height = t.offsetHeight + 'px'; wm.style.bottom = 'auto'; }); }
 
   const areas = $$('.sc-area', el), tip = $('.sc-tip', el), instant = $('.sc-instant', el);
-  let revealed = false, instantT;
+  let revealed = false, dead = false, instantT;
   const finish = () => {
-    if (revealed) return; revealed = true; el.classList.add('done');
+    if (revealed || dead) return; revealed = true; el.classList.add('done');
     $$('.sc-under', el).forEach(u => u.removeAttribute('aria-hidden'));
     tip.textContent = ''; instant.classList.remove('show'); clearTimeout(instantT);
     Sound.chime(); try { navigator.vibrate && navigator.vibrate([25, 40, 25]); } catch (e) {}
@@ -547,6 +547,7 @@ function renderCard(root, gift, opt = {}) {
     onStart: () => { el.classList.add('touched'); opt.onStart && opt.onStart(); },
     onDone: () => {
       $('.sc-under', a).removeAttribute('aria-hidden');
+      if (dead) return;
       if (d.p === 3) { a.classList.add('ok'); if (surfaces.every(s => s.done)) setTimeout(finish, 420); else Sound.pop(); }
       else setTimeout(finish, 250);
     },
@@ -560,10 +561,12 @@ function renderCard(root, gift, opt = {}) {
   instant.addEventListener('click', () => { el.classList.add('touched'); surfaces.forEach(s => s.complete()); });
   return {
     el, data: d,
-    reset() { revealed = false; el.classList.remove('done', 'touched'); $$('.sc-under', el).forEach(u => u.setAttribute('aria-hidden', 'true')); surfaces.forEach(s => s.reset()); tip.textContent = d.p === 3 ? 'Scratch each circle with your finger' : 'Scratch the foil with your finger'; instant.classList.remove('show'); armInstant(); },
+    reset() { revealed = false; el.classList.remove('done', 'touched', 'peek'); $$('.sc-area', el).forEach(a => a.classList.remove('ok')); $$('.sc-under', el).forEach(u => u.setAttribute('aria-hidden', 'true')); surfaces.forEach(s => s.reset()); tip.textContent = d.p === 3 ? 'Scratch each circle with your finger' : 'Scratch the foil with your finger'; instant.classList.remove('show'); armInstant(); },
     revealAll() { surfaces.forEach(s => s.complete()); },
     peek(on) { surfaces.forEach(s => { s.cv.style.opacity = on ? '0' : ''; s.cv.style.pointerEvents = on ? 'none' : ''; }); el.classList.toggle('touched', !!on); el.classList.toggle('peek', !!on); },
-    destroy() { clearTimeout(instantT); surfaces.forEach(s => s.destroy()); root.innerHTML = ''; },
+    // true once any foil has been scratched or revealed (peeking doesn't count)
+    get scratched() { return revealed || surfaces.some(s => s.started || s.done); },
+    destroy() { dead = true; clearTimeout(instantT); Sound.scratchStop(); surfaces.forEach(s => s.destroy()); root.innerHTML = ''; },
     surfaces,
   };
 }

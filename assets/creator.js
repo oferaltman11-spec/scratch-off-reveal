@@ -8,7 +8,7 @@
   const pageTpl = TEMPLATES[qs.get('t')] ? qs.get('t') : (TEMPLATES[document.body.dataset.template] ? document.body.dataset.template : 'gender');
   const wip = lsGet('scratch_wip', null);
   let data = (wip && wip.t === pageTpl) ? normalizeGift(wip) : fresh(pageTpl, '');
-  let card = null, peek = false, lastPaidJSON = null, renderT = null;
+  let card = null, peek = false, lastPaidJSON = null, renderT = null, coverT = null;
 
   function fresh(t, from) { return normalizeGift(Object.assign({ t, f: from || '' }, TEMPLATES[t].d)); }
 
@@ -25,7 +25,7 @@
           <span class="mk-badge">Live preview</span>
           <div id="stage"></div>
           <div class="mk-stage-tools">
-            <button type="button" class="btn btn-soft btn-sm" id="b-reset">↺ Scratch again</button>
+            <button type="button" class="btn btn-sm btn-reset" id="b-reset" aria-controls="stage" title="Put the foil back on the preview">↺ Reset scratch-off</button>
             <button type="button" class="btn btn-soft btn-sm" id="b-peek" aria-pressed="false">👁 Peek under foil</button>
             <button type="button" class="btn btn-soft btn-sm" id="b-full">⛶ Full preview</button>
           </div>
@@ -97,38 +97,68 @@
     syncPressed();
     F('editwarn').classList.toggle('show', !!lastPaidJSON && JSON.stringify(data) !== lastPaidJSON);
     if (opts.peek !== undefined) setPeek(opts.peek, true);
+    if (opts.cover) return resetScratch();            // new card content: foil goes fully back on, right away
+    if (opts.skipRender) return;
     clearTimeout(renderT); renderT = setTimeout(renderPreview, opts.now ? 0 : 160);
   }
   function renderPreview() {
+    clearTimeout(renderT); renderT = null;
     if (card) card.destroy();
     card = renderCard(stage, data, { preview: true });
     if (peek) card.peek(true);
+  }
+  // Fully re-cover the live preview (also clears peek). Instant: the foil is painted synchronously.
+  function resetScratch() { clearTimeout(coverT); coverT = null; setPeek(false, true); renderPreview(); }
+  const isScratched = () => !!(card && card.scratched);
+  // Headline / "from" edits are patched in place so they never wipe the foil mid-scratch.
+  function patchText(cls, txt, prefix) {
+    if (!card) return false;
+    const n = $('.' + cls, card.el);
+    if (!txt || !n) return false;
+    n.textContent = prefix + txt; return true;
   }
   function setPeek(on, silent) {
     peek = on; F('b-peek').setAttribute('aria-pressed', String(on)); F('b-peek').textContent = on ? '✨ Show foil' : '👁 Peek under foil';
     if (!silent && card) { if (on) card.peek(true); else renderPreview(); }
   }
 
-  const bindText = (id, key, peekOn) => F(id).addEventListener('input', e => { data[key] = e.target.value; changed(peekOn ? { peek: true } : {}); });
-  bindText('f-m', 'm', true); bindText('f-e', 'e', true); bindText('f-sb', 'sb', true); bindText('f-hl', 'hl'); bindText('f-f', 'f');
+  // Hidden content (message / emoji / small line): once the user has scratched, put the foil back on
+  // after they pause typing (debounced so it doesn't flicker on every keystroke).
+  const bindHidden = (id, key) => F(id).addEventListener('input', e => {
+    data[key] = e.target.value;
+    if (isScratched()) { changed({ now: false, skipRender: true }); clearTimeout(renderT); clearTimeout(coverT); coverT = setTimeout(resetScratch, 450); }
+    else changed();
+  });
+  const bindAround = (id, key, cls, prefix) => F(id).addEventListener('input', e => {
+    data[key] = e.target.value;
+    if (isScratched() && patchText(cls, normalizeGift(data)[key], prefix)) changed({ skipRender: true });
+    else changed();
+  });
+  bindHidden('f-m', 'm'); bindHidden('f-e', 'e'); bindHidden('f-sb', 'sb');
+  bindAround('f-hl', 'hl', 'sc-headline', ''); bindAround('f-f', 'f', 'sc-from', '💌 From ');
   F('f-m').addEventListener('blur', () => { if (!F('f-m').value.trim()) { F('f-m').value = data.m; } });
 
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.classList.contains('occ')) { data = fresh(b.dataset.t, data.f); fillForm(); setPeek(false, true); changed({ now: true }); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: REDUCED ? 'auto' : 'smooth' }); }
-    else if (b.classList.contains('chip')) { const p = TEMPLATES[data.t].picks[+b.dataset.i]; ['m', 'e', 'th', 'sb', 'hl'].forEach(k => { if (p[k] !== undefined) data[k] = p[k]; }); fillForm(); changed({ peek: true }); }
-    else if (b.classList.contains('emo')) { data.e = b.dataset.e; F('f-e').value = data.e; changed({ peek: true }); }
-    else if (b.dataset.th) { data.th = b.dataset.th; changed({ peek: true }); }
-    else if (b.dataset.fo) { data.fo = b.dataset.fo; changed({ peek: false }); }
-    else if (b.dataset.p) { data.p = +b.dataset.p; changed({ peek: false }); }
+    if (b.classList.contains('occ')) { data = fresh(b.dataset.t, data.f); fillForm(); changed({ cover: true }); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: REDUCED ? 'auto' : 'smooth' }); }
+    else if (b.classList.contains('chip')) { const p = TEMPLATES[data.t].picks[+b.dataset.i]; ['m', 'e', 'th', 'sb', 'hl'].forEach(k => { if (p[k] !== undefined) data[k] = p[k]; }); fillForm(); changed({ cover: true }); }
+    else if (b.classList.contains('emo')) { const was = data.e; data.e = b.dataset.e; F('f-e').value = data.e; changed(isScratched() || was !== data.e ? { cover: true } : {}); }
+    else if (b.dataset.th) {
+      data.th = b.dataset.th;
+      if (isScratched()) { const T = THEMES[data.th]; [['--t1', T.t1], ['--t2', T.t2], ['--tink', T.ink], ['--tacc', T.acc]].forEach(([k, v]) => card.el.style.setProperty(k, v)); changed({ skipRender: true }); }  // recolour in place, keep the scratching
+      else changed({ peek: true });  // nothing scratched yet: peek so the new colours are visible
+    }
+    else if (b.dataset.fo) { data.fo = b.dataset.fo; changed({ cover: true }); }
+    else if (b.dataset.p) { data.p = +b.dataset.p; changed({ cover: true }); }
   });
-  F('b-reset').addEventListener('click', () => { setPeek(false, true); renderPreview(); });
+  F('b-reset').addEventListener('click', () => { resetScratch(); F('stage').classList.remove('reset-pop'); void F('stage').offsetWidth; F('stage').classList.add('reset-pop'); });
   F('b-peek').addEventListener('click', () => setPeek(!peek));
   [F('b-full'), F('b-full2'), F('m-prev')].forEach(b => b.addEventListener('click', openFullPreview));
   [F('b-buy'), F('m-buy')].forEach(b => b.addEventListener('click', buy));
 
   // ---------- full-screen recipient preview (the real viewer in an iframe) ----------
   async function openFullPreview() {
+    if (renderT || coverT) resetScratch();          // flush pending edits so preview & full screen match
     let g; try { g = await encodeGift(normalizeGift(data)); } catch (e) { toast('Please update your browser to preview cards.'); return; }
     const pv = F('pv');
     pv.innerHTML = `<iframe title="Recipient preview" src="${BASE_URL}view/?preview=1#g=${g}" allow="autoplay"></iframe>`;

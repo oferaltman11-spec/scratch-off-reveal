@@ -280,3 +280,10 @@ textarea.inp { resize: vertical; min-height: 54px; }
 .doc h2 { font-size: 1.1rem; margin: 22px 0 6px; }
 .doc p, .doc li { color: var(--ink-2); }
 @media (max-width: 899px) { body.has-bar { padding-bottom: 78px; } }
+/* live-preview reset control */
+.mk-stage-tools .btn-reset { background: var(--ink); color: #fff; box-shadow: 0 4px 12px rgba(36,21,47,.22); }
+.mk-stage-tools .btn-reset:hover { background: #3a2549; }
+.mk-stage-tools .btn-reset:focus-visible { outline: 3px solid var(--berry-soft, #f6c7dc); outline-offset: 2px; }
+#stage.reset-pop .sc-ticket { animation: resetPop .32s ease-out; }
+@keyframes resetPop { 0% { transform: scale(.97); } 60% { transform: scale(1.01); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #stage.reset-pop .sc-ticket { animation: none; } }
