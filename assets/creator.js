@@ -33,7 +33,7 @@
       </section>
       <form class="mk-form" id="mk-form" autocomplete="off" onsubmit="return false">
         <div class="card">
-          <h2><b>1</b> The surprise</h2>
+          <div class="ch"><b>1</b> The surprise</div>
           <div class="field"><span class="lbl">Quick picks</span><div class="chips" id="picks"></div></div>
           <div class="field"><label for="f-m">Hidden message <small>under the foil</small></label><input class="inp" id="f-m" maxlength="${LIMITS.m}" required></div>
           <div class="field"><span class="lbl" id="emo-l">Big emoji</span>
@@ -41,12 +41,12 @@
           <div class="field"><label for="f-sb">Small line under it <small>optional</small></label><input class="inp" id="f-sb" maxlength="${LIMITS.sb}" placeholder="e.g. Due June 2027"></div>
         </div>
         <div class="card">
-          <h2><b>2</b> Around the card</h2>
+          <div class="ch"><b>2</b> Around the card</div>
           <div class="field"><label for="f-hl">Headline above the card</label><input class="inp" id="f-hl" maxlength="${LIMITS.hl}"></div>
           <div class="field"><label for="f-f">From <small>optional</small></label><input class="inp" id="f-f" maxlength="${LIMITS.f}" placeholder="e.g. Sam & Alex"></div>
         </div>
         <div class="card">
-          <h2><b>3</b> The look</h2>
+          <div class="ch"><b>3</b> The look</div>
           <div class="field"><span class="lbl">Reveal colours <small>only seen after scratching</small></span><div class="swatches" id="sws">${sw}</div></div>
           <div class="field"><span class="lbl">Foil</span><div class="foils" id="fos">${fo}</div></div>
           <div class="field"><span class="lbl">Scratch style</span><div class="seg" id="seg">
@@ -54,7 +54,7 @@
             <button type="button" data-p="3" aria-pressed="false">3 circles<small>match-3 lottery style</small></button></div></div>
         </div>
         <div class="card buy" id="buycard">
-          <h2>Send it</h2>
+          <div class="ch">Send it</div>
           <div class="edit-warn" id="editwarn">You've changed the card since paying. Your paid link still shows the earlier version — edits after paying need a new link.</div>
           <div class="price"><strong>${PRICE}</strong><span>per card · one-time</span></div>
           <ul><li>Private link you can text, email or WhatsApp</li><li>Realistic foil, confetti &amp; celebration</li><li>No app or sign-up for them — or you</li><li>Link previews never spoil the surprise</li></ul>
@@ -64,7 +64,7 @@
           </div>
           <p class="fine">Free to design and preview · Secure checkout by Stripe</p>
         </div>
-        <div class="card mycards" id="mycards" hidden><h2>Your cards on this device</h2><ul></ul></div>
+        <div class="card mycards" id="mycards" hidden><div class="ch">Your cards on this device</div><ul></ul></div>
       </form>
     </div>
   </div>
